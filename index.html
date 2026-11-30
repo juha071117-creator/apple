@@ -250,7 +250,7 @@
         <div class="bg-white p-4 rounded-2xl border border-rose-100 shadow-sm space-y-2.5">
           <div class="flex items-center justify-between">
             <h3 class="text-xs font-extrabold text-slate-500">주요 D-Day 일정</h3>
-            <button onclick="switchTab('mypage')" class="text-[11px] font-bold text-rose-600">마이페이지 관리</button>
+            <button onclick="openDdayModal()" class="text-[11px] font-bold text-rose-600">+ D-Day 추가</button>
           </div>
           <div id="home-dday-grid" class="grid grid-cols-2 gap-2"></div>
         </div>
@@ -347,6 +347,20 @@
             <input type="url" id="plan-url-input" placeholder="https:// 강의 교안 및 온라인 자료 URL 입력" class="w-full px-3 py-2 bg-white border border-rose-200 rounded-xl text-xs outline-none focus:ring-2 focus:ring-rose-400">
           </div>
 
+          <!-- 커뮤니티 공개/공유 토글 -->
+          <label class="flex items-center justify-between p-3.5 bg-white border border-rose-200 rounded-2xl cursor-pointer">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center text-xs">
+                <i class="fa-solid fa-share-nodes"></i>
+              </div>
+              <div>
+                <span class="block text-xs font-extrabold text-slate-800">커뮤니티에 공개/공유하기</span>
+                <span class="block text-[10px] text-slate-400">저장 시 전국 학습 커뮤니티에도 함께 게시됩니다.</span>
+              </div>
+            </div>
+            <input type="checkbox" id="plan-share-community" class="w-4 h-4 accent-rose-500">
+          </label>
+
           <button type="submit" class="w-full py-3.5 bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white font-extrabold rounded-xl text-sm shadow-md shadow-rose-200 transition-all">
             학습계획 저장하기
           </button>
@@ -386,7 +400,7 @@
       <!-- [TAB 5] 마이페이지 -->
       <section id="tab-mypage" class="p-4 space-y-4 hidden animate-fade">
         <div class="bg-white p-4 rounded-2xl border border-rose-100 shadow-sm flex items-center gap-3.5">
-          <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-rose-500 to-pink-500 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
+          <div id="mypage-avatar" class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-rose-500 to-pink-500 text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
             S
           </div>
           <div class="flex-1 min-w-0">
@@ -428,7 +442,7 @@
           <div class="grid grid-cols-3 gap-2 bg-rose-50/60 p-3 rounded-xl text-center">
             <div>
               <span class="text-[10px] text-slate-400 block">등록 플랜</span>
-              <span id="stat-total-plans" class="text-sm font-extrabold text-slate-900">2개</span>
+              <span id="stat-total-plans" class="text-sm font-extrabold text-slate-900">0개</span>
             </div>
             <div>
               <span class="text-[10px] text-slate-400 block">오답 노트</span>
@@ -436,7 +450,7 @@
             </div>
             <div>
               <span class="text-[10px] text-slate-400 block">평균 달성률</span>
-              <span id="stat-avg-progress" class="text-sm font-extrabold text-pink-600">71%</span>
+              <span id="stat-avg-progress" class="text-sm font-extrabold text-pink-600">0%</span>
             </div>
           </div>
 
@@ -500,7 +514,7 @@
             <i class="fa-solid fa-chevron-left text-rose-500"></i> 홈으로
           </button>
           <h2 class="text-sm font-extrabold text-slate-900">AI 문제 만들기 · 개념 질문</h2>
-          <span class="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">Gemini 연동</span>
+          <span class="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">Gemini 자동연동</span>
         </div>
 
         <!-- 1) 수동 모드 선택 탭: [문제 만들기] vs [개념 질문] -->
@@ -558,7 +572,7 @@
             <button type="button" onclick="selectQuestionCount('custom')" id="qcount-btn-custom" class="py-2 rounded-xl bg-rose-50 text-slate-600 border border-rose-100">직접입력</button>
           </div>
           <div id="custom-qcount-wrap" class="hidden pt-1">
-            <input type="number" id="custom-qcount-input" min="1" max="50" value="15" placeholder="원하는 문항 수 직접 입력 (1~50)" class="w-full px-3 py-2 bg-rose-50/50 border border-rose-200 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-rose-400">
+            <input type="number" id="custom-qcount-input" min="1" max="50" value="15" oninput="updateGenerateButtonText()" placeholder="원하는 문항 수 직접 입력 (1~50)" class="w-full px-3 py-2 bg-rose-50/50 border border-rose-200 rounded-xl text-xs font-bold outline-none focus:ring-2 focus:ring-rose-400">
           </div>
         </div>
 
@@ -570,11 +584,14 @@
           </div>
 
           <div class="flex items-center gap-2">
-            <input type="file" id="ai-page-file-input" accept="image/*,.pdf,.ppt,.pptx,.docx" class="hidden" onchange="handleAiPageAttachment(this)">
+            <input type="file" id="ai-page-file-input" accept="image/*,.pdf,.txt,.md,.csv,.json,.ppt,.pptx,.docx" class="hidden" onchange="handleAiPageAttachment(this)">
             <button type="button" onclick="document.getElementById('ai-page-file-input').click()" class="px-3 py-2 bg-rose-50 border border-rose-200 text-rose-600 rounded-xl text-xs font-bold shrink-0">
               <i class="fa-solid fa-camera mr-1"></i>교안·사진 첨부
             </button>
-            <span id="ai-page-file-label" class="text-[11px] text-slate-400 truncate">첨부 파일 없음 (선택 사항)</span>
+            <span id="ai-page-file-label" class="text-[11px] text-slate-400 truncate flex-1">첨부 파일 없음 (이미지·PDF·텍스트 분석 지원)</span>
+            <button type="button" id="ai-page-file-clear" onclick="clearAiPageAttachment()" class="hidden text-slate-400 hover:text-rose-600 px-1.5 py-1 text-xs shrink-0" title="첨부 삭제">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
           </div>
 
           <button type="button" id="ai-generate-submit-btn" onclick="executeGeminiRequest()" class="w-full py-3.5 bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white font-extrabold rounded-xl text-xs shadow-md shadow-rose-200 flex items-center justify-center gap-2 transition-all">
@@ -841,7 +858,32 @@
 
   <script>
     // =========================================================================
-    // 1. Gemini API 연동 설정 (사용자 제공 API 키 기본 내장 및 모델 폴백)
+    // 0. 미리보기(샌드박스 iframe) 호환 안전 저장소 래퍼 (localStorage + 메모리 폴백)
+    // =========================================================================
+    const memoryStorageFallback = {};
+    const safeStorage = {
+      getItem(key) {
+        try {
+          if (typeof window !== "undefined" && window.localStorage) {
+            return window.localStorage.getItem(key);
+          }
+        } catch (_) {}
+        return Object.prototype.hasOwnProperty.call(memoryStorageFallback, key)
+          ? memoryStorageFallback[key]
+          : null;
+      },
+      setItem(key, value) {
+        memoryStorageFallback[key] = String(value);
+        try {
+          if (typeof window !== "undefined" && window.localStorage) {
+            window.localStorage.setItem(key, String(value));
+          }
+        } catch (_) {}
+      }
+    };
+
+    // =========================================================================
+    // 1. Gemini API 연동 설정 (사용자 제공 API 키 자동 내장 · 별도 입력 불필요)
     // =========================================================================
     const GEMINI_CONFIG = {
       defaultApiKey: "AQ.Ab8RN6JYcsokilWZD_1MMNin1IA1YmUMiyvxuP1hHsdVeu3o2A",
@@ -850,7 +892,17 @@
     };
 
     function getActiveGeminiKey() {
-      return localStorage.getItem("studymate_gemini_api_key") || GEMINI_CONFIG.defaultApiKey;
+      return GEMINI_CONFIG.defaultApiKey;
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     // 안전 JSON 파서 (마크다운 펜스 제거 및 복구)
@@ -870,10 +922,10 @@
       }
     }
 
-    // 도메인 사전 학습 출제 영역 맵 생성 및 localStorage 캐시
+    // 도메인 사전 학습 출제 영역 맵 생성 및 저장소 캐시
     function getOrBuildDomainBlueprint(courseType, major, cert) {
       const cacheKey = `sm_blueprint_${courseType}_${major}_${cert}`;
-      const cached = localStorage.getItem(cacheKey);
+      const cached = safeStorage.getItem(cacheKey);
       if (cached) {
         try { return JSON.parse(cached); } catch (_) {}
       }
@@ -892,11 +944,11 @@
         examWeights: "객관식 60% · 단답형 20% · 서술형 20%",
         updatedAt: new Date().toLocaleDateString("ko-KR")
       };
-      localStorage.setItem(cacheKey, JSON.stringify(blueprint));
+      safeStorage.setItem(cacheKey, JSON.stringify(blueprint));
       return blueprint;
     }
 
-    // 내장 AI 폴백 엔진 (오프라인/쿼터 제한/네트워크 오류 시에도 지정 문항 수 100% 출제)
+    // 내장 AI 폴백 엔진 (오프라인/쿼터 제한/네트워크/CORS 오류 시에도 지정 문항 수 100% 출제)
     const StudyMateLocalAI = {
       generateQuestions({ courseType, major, cert, topic, count }) {
         const domain = cert ? `${cert} - ${major}` : `${major} (${courseType})`;
@@ -907,9 +959,7 @@
           (idx, area) => `[${domain}] '${topic}'의 핵심 원리 중 '${area}' 관점에서 가장 옳은 설명은?`,
           (idx, area) => `다음 중 '${topic}' 학습 시 '${area}' 영역에서 반드시 성립해야 하는 필수 조건은?`,
           (idx, area) => `'${topic}'을(를) 실제 시스템이나 문제 상황에 적용할 때 '${area}' 측면에서 발생하는 특징으로 적절한 것은?`,
-          (idx, area) => `'${topic}'과(와) 관련된 기출 변형 문제(${idx}번)로, '${area}'의 한계점과 보완책을 바르게 짝지은 것은?`,
-          (idx, area) => `[단답형] '${topic}'의 '${area}' 과정에서 핵심이 되는 핵심 개념 또는 용어를 쓰시오.`,
-          (idx, area) => `[서술형] '${topic}'의 동작 원리를 '${area}' 기준으로 2가지 이상 서술하시오.`
+          (idx, area) => `'${topic}'과(와) 관련된 기출 변형 문제(${idx}번)로, '${area}'의 한계점과 보완책을 바르게 짝지은 것은?`
         ];
 
         for (let i = 1; i <= count; i++) {
@@ -975,14 +1025,19 @@
       }
     };
 
-    // Gemini API 호출기 (v1beta + x-goog-api-key + 폴백 체인)
-    async function callGeminiWithFallback(promptText, responseSchema) {
+    // Gemini API 호출기 (v1beta + x-goog-api-key + 타임아웃 + 폴백 체인)
+    async function callGeminiWithFallback(partsInput, responseSchema) {
       const apiKey = getActiveGeminiKey();
       if (!apiKey) throw new Error("API 키 없음");
 
+      const parts = Array.isArray(partsInput) ? partsInput : [{ text: String(partsInput) }];
       let lastError = null;
+
       for (const model of GEMINI_CONFIG.models) {
         const url = `${GEMINI_CONFIG.baseUrl}/${model}:generateContent`;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 20000);
+
         try {
           const response = await fetch(url, {
             method: "POST",
@@ -991,14 +1046,17 @@
               "x-goog-api-key": apiKey
             },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: promptText }] }],
+              contents: [{ parts }],
               generationConfig: {
                 responseMimeType: "application/json",
                 responseSchema,
                 temperature: 0.5
               }
-            })
+            }),
+            signal: controller.signal
           });
+
+          clearTimeout(timeoutId);
 
           if (!response.ok) {
             lastError = new Error(`HTTP ${response.status} (${model})`);
@@ -1013,6 +1071,7 @@
           }
           return { parsed: safeParseGeminiJson(candidateText), modelUsed: model };
         } catch (err) {
+          clearTimeout(timeoutId);
           lastError = err;
         }
       }
@@ -1020,88 +1079,99 @@
     }
 
     // =========================================================================
-    // 2. 애플리케이션 상태 관리
+    // 2. 계정별 데이터 분리 저장소 & 초기 상태 관리
     // =========================================================================
+    const STORAGE_ACCOUNTS_KEY = "studymate_accounts_v1";
+    const STORAGE_POSTS_KEY = "studymate_community_posts_v1";
+
     let currentExploreFilter = "all";
     let currentAiMode = "problem";
     let currentCourseType = "대학 전공";
     let selectedQuestionCount = 10;
     let editingPlanId = null;
+    let currentCommSchoolTab = "all";
+    let currentCommTag = null;
+    const openCommentPostIds = new Set();
 
-    const state = {
-      user: {
-        id: "studymate01",
-        schoolName: "한국대학교 · 컴퓨터공학과",
-        schoolType: "대학교",
-        isGuest: false
-      },
-      homeworks: [
-        { id: 1, subject: "알고리즘", title: "동적 계획법(DP) 실습 과제 제출", dday: 0, dueLabel: "오늘 마감 (D-Day)", done: false },
-        { id: 2, subject: "운영체제", title: "프로세스 스케줄링 비교 레포트", dday: 1, dueLabel: "내일 마감 (D-1)", done: false },
-        { id: 3, subject: "정보처리기사", title: "데이터베이스 정규화 기출 오답 정리", dday: 3, dueLabel: "D-3", done: false }
-      ],
-      todaySchedules: [
-        { id: 11, time: "14:00", title: "운영체제 교착상태(Deadlock) 핵심 개념 정리", done: false },
-        { id: 12, time: "16:30", title: "알고리즘 그래프 탐색 실전 10문제 풀이", done: false },
-        { id: 13, time: "20:00", title: "오늘 틀린 문제 오답 보관함 복습", done: false }
-      ],
-      plans: [
-        {
-          id: 101,
-          category: "대학교",
-          school: "한국대학교",
-          subject: "운영체제",
-          exam: "2026 2학기 기말고사",
-          period: "2026.11.20 ~ 2026.12.12",
-          content: "프로세스 동기화, 교착상태, 가상 메모리 페이지 교체 알고리즘 3회독",
-          progress: 78,
-          favorite: true,
-          attachment: "운영체제_핵심교안.pdf",
-          url: ""
-        },
-        {
-          id: 102,
-          category: "자격증/취준",
-          school: "국내외 자격증",
-          subject: "정보처리기사",
-          exam: "필기·실기 통합 대비",
-          period: "2026.11.15 ~ 2026.12.20",
-          content: "소프트웨어 설계, SQL 응용, 네트워크 보안 기출 문제 집중 훈련",
-          progress: 64,
-          favorite: false,
-          attachment: "정처기_핵심요약.pdf",
-          url: ""
-        }
-      ],
-      aiQuizzes: [
-        {
-          id: 201,
-          title: "운영체제 — 교착상태(Deadlock) 실전 문제지 (5문항)",
-          domain: "컴퓨터공학 · 운영체제",
-          date: "2026.11.30",
-          favorite: true,
-          questions: StudyMateLocalAI.generateQuestions({
-            courseType: "대학 전공",
-            major: "컴퓨터공학 · 운영체제",
-            cert: "",
-            topic: "교착상태(Deadlock) 필요조건과 은행원 알고리즘",
-            count: 5
-          }).questions
-        }
-      ],
-      wrongNotes: [],
-      ddays: [
-        { id: 1, title: "운영체제 기말고사", ddayText: "D-12" },
-        { id: 2, title: "정보처리기사 시험", ddayText: "D-20" }
-      ],
-      schoolHashtags: {
-        all: ["#전공필수", "#족보", "#교안요약", "#수능모의고사", "#1등급목표", "#내신대비", "#자격증합격", "#오답정리"],
-        univ: ["#전공필수", "#족보", "#PPT요약", "#기말고사", "#학점관리", "#팀프로젝트"],
-        high: ["#수능모의고사", "#모의고사기출", "#1등급목표", "#EBS연계", "#내신1등급"],
-        mid: ["#내신대비", "#기초개념", "#단원평가", "#수행평가", "#중간기말"],
-        etc: ["#자격증합격", "#정보처리기사", "#N수생", "#기출회독", "#독학플랜"]
-      },
-      posts: [
+    function getDefaultDemoData() {
+      return {
+        homeworks: [
+          { id: 1, subject: "알고리즘", title: "동적 계획법(DP) 실습 과제 제출", dday: 0, dueLabel: "오늘 마감 (D-Day)", done: false },
+          { id: 2, subject: "운영체제", title: "프로세스 스케줄링 비교 레포트", dday: 1, dueLabel: "내일 마감 (D-1)", done: false },
+          { id: 3, subject: "정보처리기사", title: "데이터베이스 정규화 기출 오답 정리", dday: 3, dueLabel: "D-3", done: false }
+        ],
+        todaySchedules: [
+          { id: 11, time: "14:00", title: "운영체제 교착상태(Deadlock) 핵심 개념 정리", done: false },
+          { id: 12, time: "16:30", title: "알고리즘 그래프 탐색 실전 10문제 풀이", done: false },
+          { id: 13, time: "20:00", title: "오늘 틀린 문제 오답 보관함 복습", done: false }
+        ],
+        plans: [
+          {
+            id: 101,
+            category: "대학교",
+            school: "한국대학교",
+            subject: "운영체제",
+            exam: "[예시] 2026 2학기 기말고사",
+            period: "2026.11.20 ~ 2026.12.12",
+            content: "프로세스 동기화, 교착상태, 가상 메모리 페이지 교체 알고리즘 3회독",
+            progress: 78,
+            favorite: true,
+            isShared: false,
+            attachment: "운영체제_핵심교안.pdf",
+            url: ""
+          },
+          {
+            id: 102,
+            category: "자격증/취준",
+            school: "국내외 자격증",
+            subject: "정보처리기사",
+            exam: "[예시] 필기·실기 통합 대비",
+            period: "2026.11.15 ~ 2026.12.20",
+            content: "소프트웨어 설계, SQL 응용, 네트워크 보안 기출 문제 집중 훈련",
+            progress: 64,
+            favorite: false,
+            isShared: false,
+            attachment: "정처기_핵심요약.pdf",
+            url: ""
+          }
+        ],
+        aiQuizzes: [
+          {
+            id: 201,
+            title: "운영체제 — 교착상태(Deadlock) 실전 문제지 (5문항)",
+            domain: "컴퓨터공학 · 운영체제",
+            date: "2026.11.30",
+            favorite: true,
+            questions: StudyMateLocalAI.generateQuestions({
+              courseType: "대학 전공",
+              major: "컴퓨터공학 · 운영체제",
+              cert: "",
+              topic: "교착상태(Deadlock) 필요조건과 은행원 알고리즘",
+              count: 5
+            }).questions
+          }
+        ],
+        wrongNotes: [],
+        ddays: [
+          { id: 1, title: "운영체제 기말고사", ddayText: "D-12" },
+          { id: 2, title: "정보처리기사 시험", ddayText: "D-20" }
+        ]
+      };
+    }
+
+    function getEmptyUserData() {
+      return {
+        homeworks: [],
+        todaySchedules: [],
+        plans: [],
+        aiQuizzes: [],
+        wrongNotes: [],
+        ddays: []
+      };
+    }
+
+    function getDefaultPosts() {
+      return [
         {
           id: 301,
           schoolType: "univ",
@@ -1114,7 +1184,11 @@
           author: "익명 (컴공 24)",
           time: "8분 전",
           likes: 21,
-          comments: 4
+          likedBy: [],
+          comments: 1,
+          commentsList: [
+            { id: 1, author: "스터디러", text: "저도 서술형까지 같이 나와서 시험 대비에 도움 많이 됐어요!", time: "3분 전" }
+          ]
         },
         {
           id: 302,
@@ -1128,11 +1202,131 @@
           author: "익명",
           time: "34분 전",
           likes: 15,
-          comments: 2
+          likedBy: [],
+          comments: 0,
+          commentsList: []
         }
-      ],
+      ];
+    }
+
+    function loadAccountsMap() {
+      let map = {};
+      try {
+        map = JSON.parse(safeStorage.getItem(STORAGE_ACCOUNTS_KEY) || "{}");
+      } catch (_) {
+        map = {};
+      }
+      if (!map["studymate01"]) {
+        map["studymate01"] = {
+          id: "studymate01",
+          pw: "1234",
+          schoolName: "한국대학교 · 컴퓨터공학과",
+          schoolType: "대학교"
+        };
+        safeStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(map));
+      }
+      return map;
+    }
+
+    function saveAccountProfile(profile) {
+      const map = loadAccountsMap();
+      map[profile.id] = profile;
+      safeStorage.setItem(STORAGE_ACCOUNTS_KEY, JSON.stringify(map));
+    }
+
+    function loadCommunityPosts() {
+      try {
+        const raw = safeStorage.getItem(STORAGE_POSTS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            return parsed.map(p => ({
+              ...p,
+              likedBy: Array.isArray(p.likedBy) ? p.likedBy : [],
+              commentsList: Array.isArray(p.commentsList) ? p.commentsList : [],
+              comments: typeof p.comments === "number" ? p.comments : (Array.isArray(p.commentsList) ? p.commentsList.length : 0)
+            }));
+          }
+        }
+      } catch (_) {}
+      const defaults = getDefaultPosts();
+      safeStorage.setItem(STORAGE_POSTS_KEY, JSON.stringify(defaults));
+      return defaults;
+    }
+
+    function saveCommunityPosts() {
+      safeStorage.setItem(STORAGE_POSTS_KEY, JSON.stringify(state.posts));
+    }
+
+    function getUserDataKey(userId) {
+      return `studymate_data_${userId}`;
+    }
+
+    function saveUserData() {
+      if (!state.user || !state.user.id || state.user.isGuest) return;
+      const payload = {
+        homeworks: state.homeworks,
+        todaySchedules: state.todaySchedules,
+        plans: state.plans,
+        aiQuizzes: state.aiQuizzes,
+        wrongNotes: state.wrongNotes,
+        ddays: state.ddays
+      };
+      safeStorage.setItem(getUserDataKey(state.user.id), JSON.stringify(payload));
+    }
+
+    function loadUserData(userId) {
+      const key = getUserDataKey(userId);
+      const raw = safeStorage.getItem(key);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          state.homeworks = Array.isArray(parsed.homeworks) ? parsed.homeworks : [];
+          state.todaySchedules = Array.isArray(parsed.todaySchedules) ? parsed.todaySchedules : [];
+          state.plans = Array.isArray(parsed.plans) ? parsed.plans : [];
+          state.aiQuizzes = Array.isArray(parsed.aiQuizzes) ? parsed.aiQuizzes : [];
+          state.wrongNotes = Array.isArray(parsed.wrongNotes) ? parsed.wrongNotes : [];
+          state.ddays = Array.isArray(parsed.ddays) ? parsed.ddays : [];
+          return;
+        } catch (_) {}
+      }
+
+      const initial = userId === "studymate01" ? getDefaultDemoData() : getEmptyUserData();
+      state.homeworks = initial.homeworks;
+      state.todaySchedules = initial.todaySchedules;
+      state.plans = initial.plans;
+      state.aiQuizzes = initial.aiQuizzes;
+      state.wrongNotes = initial.wrongNotes;
+      state.ddays = initial.ddays;
+      if (userId !== "게스트") {
+        saveUserData();
+      }
+    }
+
+    const state = {
+      user: {
+        id: "studymate01",
+        schoolName: "한국대학교 · 컴퓨터공학과",
+        schoolType: "대학교",
+        isGuest: false
+      },
+      ...getDefaultDemoData(),
+      schoolHashtags: {
+        all: ["#전공필수", "#족보", "#교안요약", "#수능모의고사", "#1등급목표", "#내신대비", "#자격증합격", "#오답정리"],
+        univ: ["#전공필수", "#족보", "#PPT요약", "#기말고사", "#학점관리", "#팀프로젝트"],
+        high: ["#수능모의고사", "#모의고사기출", "#1등급목표", "#EBS연계", "#내신1등급"],
+        mid: ["#내신대비", "#기초개념", "#단원평가", "#수행평가", "#중간기말"],
+        etc: ["#자격증합격", "#정보처리기사", "#N수생", "#기출회독", "#독학플랜"]
+      },
+      posts: loadCommunityPosts(),
       selectedPostTags: [],
       latestGeneratedQuiz: null,
+      aiAttachment: {
+        name: "",
+        mimeType: "",
+        base64Data: "",
+        textContent: ""
+      },
       solver: {
         quizTitle: "",
         questions: [],
@@ -1153,7 +1347,7 @@
         ? "bg-slate-900 text-rose-200 border border-rose-500/40"
         : "bg-slate-900/95 text-white border border-rose-400/30";
       toast.className = `${colorClass} px-4 py-2.5 rounded-2xl text-xs font-bold shadow-xl backdrop-blur-md transition-all duration-300 flex items-center gap-2`;
-      toast.innerHTML = `<i class="fa-solid fa-sparkles text-rose-400"></i><span>${message}</span>`;
+      toast.innerHTML = `<i class="fa-solid fa-sparkles text-rose-400"></i><span>${escapeHtml(message)}</span>`;
       container.appendChild(toast);
       setTimeout(() => {
         toast.classList.add("opacity-0", "translate-y-2");
@@ -1162,26 +1356,32 @@
     }
 
     // =========================================================================
-    // 4. 스플래시, 로그인 & 회원가입
+    // 4. 스플래시, 로그인 & 회원가입 (계정별 완전 분리)
     // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
+      loadAccountsMap();
+      loadUserData("studymate01");
+
       let progress = 0;
       const bar = document.getElementById("loading-bar");
       const timer = setInterval(() => {
         progress += 25;
-        bar.style.width = progress + "%";
+        if (bar) bar.style.width = progress + "%";
         if (progress >= 100) {
           clearInterval(timer);
           setTimeout(() => {
             const splash = document.getElementById("splash-screen");
-            splash.classList.add("opacity-0");
-            setTimeout(() => {
-              splash.classList.add("hidden");
-              document.getElementById("auth-screen").classList.remove("hidden");
-            }, 350);
-          }, 220);
+            if (splash) {
+              splash.classList.add("opacity-0");
+              setTimeout(() => {
+                splash.classList.add("hidden");
+                const authScreen = document.getElementById("auth-screen");
+                if (authScreen) authScreen.classList.remove("hidden");
+              }, 300);
+            }
+          }, 180);
         }
-      }, 150);
+      }, 120);
 
       renderAll();
     });
@@ -1206,38 +1406,132 @@
     }
 
     function handleLogin() {
-      const id = document.getElementById("login-id").value.trim() || "studymate01";
-      state.user.id = id;
-      state.user.isGuest = false;
+      const id = document.getElementById("login-id").value.trim();
+      const pw = document.getElementById("login-pw").value;
+      if (!id) return showToast("아이디를 입력해주세요.", "error");
+
+      const accounts = loadAccountsMap();
+      const acc = accounts[id];
+
+      if (acc) {
+        if (acc.pw && acc.pw !== pw) {
+          return showToast("비밀번호가 일치하지 않습니다.", "error");
+        }
+        state.user = {
+          id: acc.id,
+          schoolName: acc.schoolName || "소속 미입력",
+          schoolType: acc.schoolType || "자율학습",
+          isGuest: false
+        };
+      } else {
+        const newProfile = {
+          id,
+          pw: pw || "1234",
+          schoolName: "소속 미입력",
+          schoolType: "자율학습"
+        };
+        saveAccountProfile(newProfile);
+        state.user = {
+          id: newProfile.id,
+          schoolName: newProfile.schoolName,
+          schoolType: newProfile.schoolType,
+          isGuest: false
+        };
+      }
+
+      resetTransientAiAndSolverState();
+      loadUserData(state.user.id);
       enterMainApp();
-      showToast(`${id}님, 환영합니다!`);
+      showToast(`${state.user.id}님, 환영합니다!`);
     }
 
     function handleSignup() {
       const id = document.getElementById("signup-id").value.trim();
+      const pw = document.getElementById("signup-pw").value;
       const school = document.getElementById("signup-school").value.trim() || "소속 미입력";
       const type = document.getElementById("signup-type").value;
-      if (!id) return showToast("아이디를 입력해주세요.", "error");
+      if (!id || !pw) return showToast("아이디와 비밀번호를 입력해주세요.", "error");
+
+      const accounts = loadAccountsMap();
+      if (accounts[id]) {
+        return showToast("이미 존재하는 아이디입니다. 로그인해 주세요.", "error");
+      }
+
+      const profile = { id, pw, schoolName: school, schoolType: type };
+      saveAccountProfile(profile);
+
+      const emptyData = getEmptyUserData();
+      safeStorage.setItem(getUserDataKey(id), JSON.stringify(emptyData));
 
       state.user = { id, schoolName: school, schoolType: type, isGuest: false };
+      resetTransientAiAndSolverState();
+      loadUserData(id);
+
+      document.getElementById("signup-form").reset();
       enterMainApp();
-      showToast("회원가입이 완료되었습니다!");
+      showToast("회원가입이 완료되었습니다! 새 계정으로 시작합니다.");
     }
 
     function handleGuestLogin() {
       state.user = { id: "게스트", schoolName: "게스트 둘러보기", schoolType: "게스트", isGuest: true };
+      const emptyData = getEmptyUserData();
+      state.homeworks = emptyData.homeworks;
+      state.todaySchedules = emptyData.todaySchedules;
+      state.plans = emptyData.plans;
+      state.aiQuizzes = emptyData.aiQuizzes;
+      state.wrongNotes = emptyData.wrongNotes;
+      state.ddays = emptyData.ddays;
+      resetTransientAiAndSolverState();
       enterMainApp();
       showToast("게스트 모드로 입장했습니다.");
     }
 
     function handleLogout() {
+      saveUserData();
+      state.user = { id: "", schoolName: "", schoolType: "", isGuest: false };
+      const emptyData = getEmptyUserData();
+      state.homeworks = emptyData.homeworks;
+      state.todaySchedules = emptyData.todaySchedules;
+      state.plans = emptyData.plans;
+      state.aiQuizzes = emptyData.aiQuizzes;
+      state.wrongNotes = emptyData.wrongNotes;
+      state.ddays = emptyData.ddays;
+      openCommentPostIds.clear();
+      resetTransientAiAndSolverState();
+
+      renderAll();
+      document.getElementById("mysubpage-modal").classList.add("hidden");
       document.getElementById("auth-screen").classList.remove("hidden");
+      switchAuthTab("login");
       showToast("로그아웃되었습니다.");
+    }
+
+    function resetTransientAiAndSolverState() {
+      state.latestGeneratedQuiz = null;
+      clearAiPageAttachment();
+      const resultContainer = document.getElementById("ai-page-result-container");
+      if (resultContainer) {
+        resultContainer.classList.add("hidden");
+        resultContainer.innerHTML = "";
+      }
+      const btn = document.getElementById("ai-generate-submit-btn");
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove("opacity-70");
+      }
+      state.solver = {
+        quizTitle: "",
+        questions: [],
+        currentIndex: 0,
+        score: 0,
+        graded: false,
+        selectedOption: null
+      };
     }
 
     function enterMainApp() {
       document.getElementById("auth-screen").classList.add("hidden");
-      document.getElementById("header-user-badge").innerText = state.user.id;
+      document.getElementById("header-user-badge").innerText = state.user.id || "게스트";
       renderAll();
       switchTab("home");
     }
@@ -1277,6 +1571,7 @@
       if (tabName === "plan") {
         document.getElementById("plan-form").reset();
         document.getElementById("plan-file-label").innerText = "첨부된 파일 없음 (PDF, DOCX, PPT)";
+        document.getElementById("plan-share-community").checked = false;
       }
     }
 
@@ -1293,7 +1588,7 @@
       renderHomeRecentPlan();
       renderDdays();
       renderExplore(currentExploreFilter);
-      selectCommSchoolTab("all");
+      selectCommSchoolTab(currentCommSchoolTab);
       renderMyPage();
     }
 
@@ -1315,13 +1610,13 @@
             <input type="checkbox" onchange="toggleHomework(${hw.id})" class="w-4 h-4 rounded accent-rose-500">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
-                <span class="text-[10px] font-bold text-rose-600 bg-rose-100/80 px-1.5 py-0.5 rounded">${hw.subject}</span>
-                <span class="text-xs font-bold text-slate-800 truncate">${hw.title}</span>
+                <span class="text-[10px] font-bold text-rose-600 bg-rose-100/80 px-1.5 py-0.5 rounded">${escapeHtml(hw.subject)}</span>
+                <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(hw.title)}</span>
               </div>
             </div>
           </label>
           <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${hw.dday === 0 ? "bg-rose-500 text-white" : "bg-pink-100 text-pink-700"}">
-            ${hw.dueLabel}
+            ${escapeHtml(hw.dueLabel)}
           </span>
         </div>
       `).join("");
@@ -1331,11 +1626,10 @@
       const target = state.homeworks.find(h => h.id === id);
       if (target) {
         target.done = !target.done;
-        if (target.done) {
-          target.dueLabel = "완료됨";
-          showToast("과제를 완료 처리했습니다!");
-        }
+        target.dueLabel = target.done ? "완료됨" : (target.dday === 0 ? "오늘 마감 (D-Day)" : `D-${target.dday}`);
+        if (target.done) showToast("과제를 완료 처리했습니다!");
       }
+      saveUserData();
       renderUrgentHomeworks();
       renderAllHomeworkModal();
     }
@@ -1366,6 +1660,7 @@
 
       document.getElementById("hw-subject").value = "";
       document.getElementById("hw-title").value = "";
+      saveUserData();
       closeHomeworkModal();
       renderUrgentHomeworks();
       renderAllHomeworkModal();
@@ -1379,17 +1674,22 @@
     function closeAllHomeworkModal() { document.getElementById("all-homework-modal").classList.add("hidden"); }
 
     function renderAllHomeworkModal() {
+      const container = document.getElementById("all-homework-container");
+      if (!state.homeworks.length) {
+        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">등록된 과제가 없습니다.</div>`;
+        return;
+      }
       const sorted = [...state.homeworks].sort((a, b) => a.done - b.done || a.dday - b.dday);
-      document.getElementById("all-homework-container").innerHTML = sorted.map(hw => `
+      container.innerHTML = sorted.map(hw => `
         <div class="p-3.5 rounded-2xl border ${hw.done ? "bg-slate-50 border-slate-100 opacity-60" : "bg-white border-rose-100"} flex items-center justify-between">
           <label class="flex items-center gap-3 cursor-pointer">
             <input type="checkbox" ${hw.done ? "checked" : ""} onchange="toggleHomework(${hw.id})" class="w-4 h-4 rounded accent-rose-500">
             <div>
-              <span class="text-[10px] font-bold text-rose-600">${hw.subject}</span>
-              <p class="text-xs font-bold text-slate-900 ${hw.done ? "line-through" : ""}">${hw.title}</p>
+              <span class="text-[10px] font-bold text-rose-600">${escapeHtml(hw.subject)}</span>
+              <p class="text-xs font-bold text-slate-900 ${hw.done ? "line-through" : ""}">${escapeHtml(hw.title)}</p>
             </div>
           </label>
-          <span class="text-[11px] font-extrabold text-rose-600">${hw.dueLabel}</span>
+          <span class="text-[11px] font-extrabold text-rose-600">${escapeHtml(hw.dueLabel)}</span>
         </div>
       `).join("");
     }
@@ -1407,8 +1707,8 @@
           <label class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
             <input type="checkbox" ${item.done ? "checked" : ""} onchange="toggleTodaySchedule(${item.id})" class="w-4 h-4 rounded accent-pink-600">
             <div class="min-w-0">
-              <span class="text-[10px] font-extrabold text-pink-600">${item.time}</span>
-              <p class="text-xs font-bold text-slate-800 truncate ${item.done ? "line-through text-slate-400" : ""}">${item.title}</p>
+              <span class="text-[10px] font-extrabold text-pink-600">${escapeHtml(item.time)}</span>
+              <p class="text-xs font-bold text-slate-800 truncate ${item.done ? "line-through text-slate-400" : ""}">${escapeHtml(item.title)}</p>
             </div>
           </label>
           ${!item.done ? `
@@ -1424,6 +1724,7 @@
       const item = state.todaySchedules.find(s => s.id === id);
       if (item) {
         item.done = !item.done;
+        saveUserData();
         renderTodaySchedules();
         if (item.done) showToast("학습 스케줄을 완료했습니다!");
       }
@@ -1437,6 +1738,7 @@
       const nextH = String(Math.floor(total / 60)).padStart(2, "0");
       const nextM = String(total % 60).padStart(2, "0");
       item.time = `${nextH}:${nextM}`;
+      saveUserData();
       renderTodaySchedules();
       showToast(`일정을 ${item.time}으로 30분 순연했습니다.`);
     }
@@ -1451,6 +1753,7 @@
       state.todaySchedules.push({ id: Date.now(), time, title, done: false });
       state.todaySchedules.sort((a, b) => a.time.localeCompare(b.time));
       document.getElementById("sched-title").value = "";
+      saveUserData();
       closeScheduleModal();
       renderTodaySchedules();
       showToast("오늘의 학습 스케줄에 추가되었습니다.");
@@ -1459,31 +1762,54 @@
     function renderHomeRecentPlan() {
       const latest = state.plans[0];
       const box = document.getElementById("home-recent-plan-card");
-      if (!latest) return;
+      if (!latest) {
+        box.innerHTML = `<p class="text-xs text-slate-400 text-center py-2">저장된 학습계획이 없습니다. 새 학습계획을 작성해보세요!</p>`;
+        return;
+      }
       box.innerHTML = `
         <div class="flex justify-between items-start mb-2">
           <div>
-            <span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded">${latest.category} · ${latest.subject}</span>
-            <h4 class="font-extrabold text-slate-900 text-sm mt-1">${latest.exam}</h4>
+            <span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded">${escapeHtml(latest.category)} · ${escapeHtml(latest.subject)}</span>
+            <h4 class="font-extrabold text-slate-900 text-sm mt-1">${escapeHtml(latest.exam)}</h4>
           </div>
           <span class="text-xs font-extrabold text-rose-600">${latest.progress}%</span>
         </div>
         <div class="w-full h-1.5 bg-rose-100 rounded-full overflow-hidden mb-2">
           <div class="h-full bg-gradient-to-r from-rose-500 to-pink-500" style="width:${latest.progress}%"></div>
         </div>
-        <p class="text-[11px] text-slate-500 line-clamp-1">${latest.content}</p>
+        <p class="text-[11px] text-slate-500 line-clamp-1">${escapeHtml(latest.content)}</p>
       `;
     }
 
     function renderDdays() {
-      const html = state.ddays.map(d => `
-        <div class="bg-rose-50/50 p-3 rounded-xl border border-rose-100 flex items-center justify-between">
-          <span class="text-xs font-bold text-slate-800 truncate pr-2">${d.title}</span>
-          <span class="text-xs font-extrabold text-rose-600 bg-white border border-rose-200 px-2 py-0.5 rounded-lg shrink-0">${d.ddayText}</span>
+      const emptyHtml = `
+        <div class="col-span-2 p-3.5 rounded-xl bg-rose-50/40 border border-dashed border-rose-200 text-center text-[11px] text-slate-400">
+          등록된 D-Day가 없습니다. <strong>+ D-Day 추가</strong> 버튼으로 시험 일정을 직접 등록해 보세요.
         </div>
-      `).join("");
+      `;
+      const html = state.ddays.length
+        ? state.ddays.map(d => `
+          <div class="bg-rose-50/50 p-2.5 rounded-xl border border-rose-100 flex items-center justify-between gap-1.5">
+            <div class="min-w-0 flex-1">
+              <span class="text-xs font-bold text-slate-800 block truncate">${escapeHtml(d.title)}</span>
+              <span class="text-[10px] font-extrabold text-rose-600">${escapeHtml(d.ddayText)}</span>
+            </div>
+            <button type="button" onclick="deleteDday(${d.id})" class="w-6 h-6 rounded-lg bg-white border border-rose-100 text-slate-400 hover:text-rose-600 flex items-center justify-center text-[11px] shrink-0" title="D-Day 삭제">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        `).join("")
+        : emptyHtml;
+
       document.getElementById("home-dday-grid").innerHTML = html;
       document.getElementById("mypage-dday-grid").innerHTML = html;
+    }
+
+    function deleteDday(id) {
+      state.ddays = state.ddays.filter(d => d.id !== id);
+      saveUserData();
+      renderDdays();
+      showToast("D-Day 일정이 삭제되었습니다.");
     }
 
     function openDdayModal() { document.getElementById("dday-modal").classList.remove("hidden"); }
@@ -1499,13 +1825,15 @@
       }
       state.ddays.push({ id: Date.now(), title, ddayText });
       document.getElementById("dday-title-input").value = "";
+      document.getElementById("dday-date-input").value = "";
+      saveUserData();
       closeDdayModal();
       renderDdays();
       showToast("새 D-Day가 등록되었습니다.");
     }
 
     // =========================================================================
-    // 7. 탐색 탭 & 진도율 조절 모달
+    // 7. 탐색 탭, 학습계획/문제지 삭제, 공유 토글 & 진도율 조절
     // =========================================================================
     function filterExplore(type) {
       currentExploreFilter = type;
@@ -1526,7 +1854,90 @@
         const item = state.aiQuizzes.find(q => q.id === id);
         if (item) item.favorite = !item.favorite;
       }
+      saveUserData();
       renderExplore(currentExploreFilter);
+    }
+
+    function deletePlan(id) {
+      state.plans = state.plans.filter(p => p.id !== id);
+      saveUserData();
+      renderHomeRecentPlan();
+      renderExplore(currentExploreFilter);
+      renderMyPage();
+      if (!document.getElementById("mysubpage-modal").classList.contains("hidden") &&
+          document.getElementById("mysubpage-title").innerText === "저장된 학습계획 보관함") {
+        openMySubPage("plans");
+      }
+      showToast("학습계획이 삭제되었습니다.");
+    }
+
+    function deleteAiQuiz(id) {
+      state.aiQuizzes = state.aiQuizzes.filter(q => q.id !== id);
+      saveUserData();
+      renderExplore(currentExploreFilter);
+      if (!document.getElementById("mysubpage-modal").classList.contains("hidden") &&
+          document.getElementById("mysubpage-title").innerText === "AI 생성 문제지 보관함") {
+        openMySubPage("ai");
+      }
+      showToast("AI 문제지가 삭제되었습니다.");
+    }
+
+    function mapCategoryToCommType(category) {
+      if (category === "대학교") return { type: "univ", badge: "대학교" };
+      if (category === "고등학교") return { type: "high", badge: "고등학교" };
+      if (category === "중학교") return { type: "mid", badge: "중학교" };
+      return { type: "etc", badge: "자격증·N수" };
+    }
+
+    function publishPlanToCommunity(plan) {
+      const mapped = mapCategoryToCommType(plan.category);
+      const existing = state.posts.find(p => p.sharedPlanId === plan.id && p.authorId === state.user.id);
+      if (existing) return existing.id;
+
+      const postId = Date.now() + Math.floor(Math.random() * 1000);
+      state.posts.unshift({
+        id: postId,
+        sharedPlanId: plan.id,
+        authorId: state.user.id,
+        schoolType: mapped.type,
+        schoolBadge: mapped.badge,
+        schoolName: plan.school || "소속 미입력",
+        subject: plan.subject,
+        exam: plan.exam,
+        tags: ["#학습계획공유", `#${plan.subject.replace(/\s+/g, "")}`],
+        content: `[학습계획 공유] ${plan.content} (기간: ${plan.period}, 현재 진도율: ${plan.progress}%)`,
+        author: state.user.isGuest ? "게스트" : state.user.id,
+        time: "방금 전",
+        likes: 0,
+        likedBy: [],
+        comments: 0,
+        commentsList: []
+      });
+      saveCommunityPosts();
+      return postId;
+    }
+
+    function togglePlanShare(planId) {
+      const plan = state.plans.find(p => p.id === planId);
+      if (!plan) return;
+      plan.isShared = !plan.isShared;
+
+      if (plan.isShared) {
+        publishPlanToCommunity(plan);
+        showToast("학습계획이 커뮤니티에 공유되었습니다!");
+      } else {
+        state.posts = state.posts.filter(p => !(p.sharedPlanId === plan.id && p.authorId === state.user.id));
+        saveCommunityPosts();
+        showToast("학습계획 공유가 해제(비공개)되었습니다.");
+      }
+
+      saveUserData();
+      renderExplore(currentExploreFilter);
+      renderCommunityPosts(currentCommSchoolTab);
+      if (!document.getElementById("mysubpage-modal").classList.contains("hidden") &&
+          document.getElementById("mysubpage-title").innerText === "저장된 학습계획 보관함") {
+        openMySubPage("plans");
+      }
     }
 
     function openProgressModal(planId) {
@@ -1547,6 +1958,7 @@
       const plan = state.plans.find(p => p.id === editingPlanId);
       if (plan) {
         plan.progress = Number(document.getElementById("progress-slider-input").value);
+        saveUserData();
         renderHomeRecentPlan();
         renderExplore(currentExploreFilter);
         renderMyPage();
@@ -1567,22 +1979,35 @@
           .forEach(p => {
             htmlList.push(`
               <div class="bg-white p-4 rounded-2xl border border-rose-100 shadow-sm space-y-2.5">
-                <div class="flex justify-between items-center">
-                  <span class="text-[10px] font-bold bg-rose-50 text-rose-600 px-2 py-0.5 rounded">${p.category} · ${p.subject}</span>
-                  <button onclick="toggleFavoriteItem('plan', ${p.id})" class="text-sm ${p.favorite ? "text-amber-400" : "text-slate-300"}">
-                    <i class="fa-solid fa-star"></i>
-                  </button>
+                <div class="flex justify-between items-center gap-2">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[10px] font-bold bg-rose-50 text-rose-600 px-2 py-0.5 rounded">${escapeHtml(p.category)} · ${escapeHtml(p.subject)}</span>
+                    ${p.isShared ? `<span class="text-[10px] font-bold bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded">공유 중</span>` : ""}
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="toggleFavoriteItem('plan', ${p.id})" class="text-sm ${p.favorite ? "text-amber-400" : "text-slate-300"}" title="즐겨찾기">
+                      <i class="fa-solid fa-star"></i>
+                    </button>
+                    <button onclick="deletePlan(${p.id})" class="text-xs text-slate-300 hover:text-rose-500" title="학습계획 삭제">
+                      <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                  </div>
                 </div>
-                <div class="flex justify-between items-center">
-                  <h4 class="font-extrabold text-slate-900 text-sm">${p.exam}</h4>
-                  <button onclick="openProgressModal(${p.id})" class="text-[11px] font-extrabold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-lg">
+                <div class="flex justify-between items-center gap-2">
+                  <h4 class="font-extrabold text-slate-900 text-sm">${escapeHtml(p.exam)}</h4>
+                  <button onclick="openProgressModal(${p.id})" class="text-[11px] font-extrabold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-lg shrink-0">
                     진도 ${p.progress}% 조절
                   </button>
                 </div>
                 <div class="w-full h-1.5 bg-rose-100 rounded-full overflow-hidden">
                   <div class="h-full bg-rose-500" style="width:${p.progress}%"></div>
                 </div>
-                <p class="text-xs text-slate-600">${p.content}</p>
+                <p class="text-xs text-slate-600">${escapeHtml(p.content)}</p>
+                <div class="flex justify-end pt-1">
+                  <button onclick="togglePlanShare(${p.id})" class="text-[11px] font-bold px-2.5 py-1 rounded-lg border ${p.isShared ? "bg-slate-50 text-slate-600 border-slate-200" : "bg-rose-50 text-rose-600 border-rose-200"}">
+                    <i class="fa-solid fa-share-nodes mr-1"></i>${p.isShared ? "비공개로 전환" : "커뮤니티 공유"}
+                  </button>
+                </div>
               </div>
             `);
           });
@@ -1597,13 +2022,18 @@
               <div class="bg-white p-4 rounded-2xl border border-pink-200/80 shadow-sm space-y-2">
                 <div class="flex justify-between items-center">
                   <span class="text-[10px] font-bold bg-pink-50 text-pink-700 px-2 py-0.5 rounded">AI 문제지 · ${q.questions.length}문항</span>
-                  <button onclick="toggleFavoriteItem('ai', ${q.id})" class="text-sm ${q.favorite ? "text-amber-400" : "text-slate-300"}">
-                    <i class="fa-solid fa-star"></i>
-                  </button>
+                  <div class="flex items-center gap-2">
+                    <button onclick="toggleFavoriteItem('ai', ${q.id})" class="text-sm ${q.favorite ? "text-amber-400" : "text-slate-300"}" title="즐겨찾기">
+                      <i class="fa-solid fa-star"></i>
+                    </button>
+                    <button onclick="deleteAiQuiz(${q.id})" class="text-xs text-slate-300 hover:text-rose-500" title="문제지 삭제">
+                      <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                  </div>
                 </div>
-                <h4 class="font-extrabold text-slate-900 text-sm">${q.title}</h4>
+                <h4 class="font-extrabold text-slate-900 text-sm">${escapeHtml(q.title)}</h4>
                 <div class="flex items-center justify-between pt-1">
-                  <span class="text-[11px] text-slate-400">${q.date}</span>
+                  <span class="text-[11px] text-slate-400">${escapeHtml(q.date)}</span>
                   <button onclick="startQuizSolverById(${q.id})" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 text-white text-[11px] font-extrabold shadow-xs active:scale-95">
                     직접 풀기 &rarr;
                   </button>
@@ -1637,8 +2067,9 @@
       const content = document.getElementById("plan-content").value.trim();
       const fileLabel = document.getElementById("plan-file-label").innerText;
       const urlVal = document.getElementById("plan-url-input").value.trim();
+      const isShared = document.getElementById("plan-share-community").checked;
 
-      state.plans.unshift({
+      const newPlan = {
         id: Date.now(),
         category,
         school,
@@ -1648,14 +2079,22 @@
         content,
         progress: 10,
         favorite: false,
+        isShared,
         attachment: fileLabel.includes("없음") ? "" : fileLabel,
         url: urlVal
-      });
+      };
 
+      state.plans.unshift(newPlan);
+      if (isShared) {
+        publishPlanToCommunity(newPlan);
+      }
+
+      saveUserData();
       renderHomeRecentPlan();
       renderExplore(currentExploreFilter);
+      renderCommunityPosts(currentCommSchoolTab);
       renderMyPage();
-      showToast("새 학습계획이 저장되었습니다!");
+      showToast(isShared ? "새 학습계획이 저장되고 커뮤니티에 공유되었습니다!" : "새 학습계획이 저장되었습니다!");
       switchTab("home");
     }
 
@@ -1708,13 +2147,13 @@
       box.classList.remove("hidden");
       box.innerHTML = `
         <div class="flex items-center justify-between font-extrabold text-rose-700">
-          <span><i class="fa-solid fa-sitemap mr-1"></i>${bp.domainName} 출제 영역 맵</span>
+          <span><i class="fa-solid fa-sitemap mr-1"></i>${escapeHtml(bp.domainName)} 출제 영역 맵</span>
           <span class="text-[10px] text-rose-500">캐시 저장됨</span>
         </div>
         <div class="flex flex-wrap gap-1 pt-1">
-          ${bp.areas.map(a => `<span class="bg-white border border-rose-200 text-rose-700 px-2 py-0.5 rounded-md font-bold">${a}</span>`).join("")}
+          ${bp.areas.map(a => `<span class="bg-white border border-rose-200 text-rose-700 px-2 py-0.5 rounded-md font-bold">${escapeHtml(a)}</span>`).join("")}
         </div>
-        <p class="text-[10px] text-slate-500 pt-0.5">출제 비중: ${bp.examWeights}</p>
+        <p class="text-[10px] text-slate-500 pt-0.5">출제 비중: ${escapeHtml(bp.examWeights)}</p>
       `;
       showToast("도메인 사전 학습 출제 영역 맵을 불러왔습니다.");
     }
@@ -1752,21 +2191,73 @@
       }
     }
 
+    function clearAiPageAttachment() {
+      state.aiAttachment = { name: "", mimeType: "", base64Data: "", textContent: "" };
+      const input = document.getElementById("ai-page-file-input");
+      if (input) input.value = "";
+      const label = document.getElementById("ai-page-file-label");
+      if (label) label.innerText = "첨부 파일 없음 (이미지·PDF·텍스트 분석 지원)";
+      const clearBtn = document.getElementById("ai-page-file-clear");
+      if (clearBtn) clearBtn.classList.add("hidden");
+    }
+
     function handleAiPageAttachment(input) {
-      if (input.files && input.files[0]) {
-        document.getElementById("ai-page-file-label").innerText = input.files[0].name;
+      if (!input.files || !input.files[0]) {
+        clearAiPageAttachment();
+        return;
+      }
+
+      const file = input.files[0];
+      const label = document.getElementById("ai-page-file-label");
+      const clearBtn = document.getElementById("ai-page-file-clear");
+      state.aiAttachment = { name: file.name, mimeType: file.type || "", base64Data: "", textContent: "" };
+      clearBtn.classList.remove("hidden");
+
+      const isImage = file.type.startsWith("image/");
+      const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+      const isText = file.type.startsWith("text/") || /\.(txt|md|csv|json)$/i.test(file.name);
+
+      if (isImage || isPdf) {
+        label.innerText = `${file.name} (내용 읽는 중...)`;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const resultStr = String(reader.result || "");
+          const commaIdx = resultStr.indexOf(",");
+          state.aiAttachment.base64Data = commaIdx !== -1 ? resultStr.slice(commaIdx + 1) : resultStr;
+          state.aiAttachment.mimeType = isPdf ? "application/pdf" : (file.type || "image/png");
+          label.innerText = `${file.name} (AI 분석 준비 완료)`;
+        };
+        reader.onerror = () => {
+          label.innerText = `${file.name} (파일 읽기 실패)`;
+        };
+        reader.readAsDataURL(file);
+      } else if (isText) {
+        label.innerText = `${file.name} (텍스트 추출 중...)`;
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.aiAttachment.textContent = String(reader.result || "").slice(0, 12000);
+          label.innerText = `${file.name} (텍스트 추출 완료)`;
+        };
+        reader.onerror = () => {
+          label.innerText = `${file.name} (텍스트 읽기 실패)`;
+        };
+        reader.readAsText(file, "UTF-8");
+      } else {
+        label.innerText = `${file.name} (파일명 참고 · 이미지/PDF/TXT 권장)`;
       }
     }
 
     async function executeGeminiRequest() {
       const major = document.getElementById("ai-major-input").value.trim() || "전공 일반";
       const cert = document.getElementById("ai-cert-input").value.trim();
-      const topic = document.getElementById("ai-topic-input").value.trim();
+      const rawTopic = document.getElementById("ai-topic-input").value.trim();
+      const hasAttachment = Boolean(state.aiAttachment.name);
 
-      if (!topic) {
-        return showToast("키워드 또는 질문 내용을 입력해주세요.", "error");
+      if (!rawTopic && !hasAttachment) {
+        return showToast("키워드/질문을 입력하거나 교안·사진 파일을 첨부해주세요.", "error");
       }
 
+      const topic = rawTopic || `${state.aiAttachment.name} 첨부 자료 핵심 내용`;
       const btn = document.getElementById("ai-generate-submit-btn");
       const resultContainer = document.getElementById("ai-page-result-container");
       btn.disabled = true;
@@ -1780,160 +2271,207 @@
         </div>
       `;
 
-      const blueprint = getOrBuildDomainBlueprint(currentCourseType, major, cert);
+      try {
+        const blueprint = getOrBuildDomainBlueprint(currentCourseType, major, cert);
+        const attachmentPromptNote = state.aiAttachment.textContent
+          ? `\n\n[첨부 문서(${state.aiAttachment.name}) 발췌 내용]:\n${state.aiAttachment.textContent}`
+          : (state.aiAttachment.name ? `\n\n[첨부 파일명]: ${state.aiAttachment.name}` : "");
 
-      if (currentAiMode === "problem") {
-        const targetCount = getResolvedQuestionCount();
-        const prompt = `당신은 대한민국 최고의 ${blueprint.domainName} 시험 출제 위원입니다.
+        if (currentAiMode === "problem") {
+          const targetCount = getResolvedQuestionCount();
+          const prompt = `당신은 대한민국 최고의 ${blueprint.domainName} 시험 출제 위원입니다.
 주제: "${topic}"
 출제 영역: ${blueprint.areas.join(", ")}
 요구 문항 수: 정확히 ${targetCount}문항을 빠짐없이 출제하세요.
 유형 비율: 객관식(mcq, 4지선다), 단답형(short), 서술형(essay)을 균형 있게 포함하세요.
-객관식(mcq)의 answer는 반드시 "1", "2", "3", "4" 중 하나여야 합니다.`;
+객관식(mcq)의 answer는 반드시 "1", "2", "3", "4" 중 하나여야 합니다.
+첨부된 이미지·PDF·텍스트 자료가 있다면 그 내용을 우선적으로 반영해 출제하세요.${attachmentPromptNote}`;
 
-        const schema = {
-          type: "OBJECT",
-          properties: {
-            title: { type: "STRING" },
-            questions: {
-              type: "ARRAY",
-              items: {
-                type: "OBJECT",
-                properties: {
-                  number: { type: "INTEGER" },
-                  type: { type: "STRING" },
-                  area: { type: "STRING" },
-                  question: { type: "STRING" },
-                  options: { type: "ARRAY", items: { type: "STRING" } },
-                  answer: { type: "STRING" },
-                  explanation: { type: "STRING" }
-                },
-                required: ["number", "type", "question", "answer", "explanation"]
+          const requestParts = [{ text: prompt }];
+          if (state.aiAttachment.base64Data && state.aiAttachment.mimeType) {
+            requestParts.push({
+              inlineData: {
+                mimeType: state.aiAttachment.mimeType,
+                data: state.aiAttachment.base64Data
               }
-            }
-          },
-          required: ["title", "questions"]
-        };
+            });
+          }
 
-        let quizData = null;
-        let engineLabel = "Gemini 2.5 Flash";
+          const schema = {
+            type: "OBJECT",
+            properties: {
+              title: { type: "STRING" },
+              questions: {
+                type: "ARRAY",
+                items: {
+                  type: "OBJECT",
+                  properties: {
+                    number: { type: "INTEGER" },
+                    type: { type: "STRING" },
+                    area: { type: "STRING" },
+                    question: { type: "STRING" },
+                    options: { type: "ARRAY", items: { type: "STRING" } },
+                    answer: { type: "STRING" },
+                    explanation: { type: "STRING" }
+                  },
+                  required: ["number", "type", "question", "answer", "explanation"]
+                }
+              }
+            },
+            required: ["title", "questions"]
+          };
 
-        try {
-          const { parsed, modelUsed } = await callGeminiWithFallback(prompt, schema);
-          if (parsed && Array.isArray(parsed.questions) && parsed.questions.length > 0) {
-            // 지정한 문항 수 미만일 경우 내장 AI로 부족분을 즉시 보충하여 100% 문항 수 보장
-            if (parsed.questions.length < targetCount) {
-              const extra = StudyMateLocalAI.generateQuestions({
-                courseType: currentCourseType,
-                major,
-                cert,
-                topic,
-                count: targetCount
-              }).questions.slice(parsed.questions.length);
-              parsed.questions = [...parsed.questions, ...extra].map((q, idx) => ({ ...q, number: idx + 1 }));
+          let quizData = null;
+          let engineLabel = "Gemini 2.5 Flash";
+          let fallbackNote = "";
+
+          try {
+            const { parsed, modelUsed } = await callGeminiWithFallback(requestParts, schema);
+            if (parsed && Array.isArray(parsed.questions) && parsed.questions.length > 0) {
+              if (parsed.questions.length < targetCount) {
+                const extra = StudyMateLocalAI.generateQuestions({
+                  courseType: currentCourseType,
+                  major,
+                  cert,
+                  topic,
+                  count: targetCount
+                }).questions.slice(parsed.questions.length);
+                parsed.questions = [...parsed.questions, ...extra].map((q, idx) => ({ ...q, number: idx + 1 }));
+              }
+              quizData = {
+                id: Date.now(),
+                title: parsed.title || `${blueprint.domainName} — ${topic} (${targetCount}문항)`,
+                domain: blueprint.domainName,
+                date: new Date().toLocaleDateString("ko-KR"),
+                favorite: false,
+                questions: parsed.questions.slice(0, targetCount)
+              };
+              engineLabel = modelUsed;
+            } else {
+              fallbackNote = "응답 형식 보정을 위해 내장 AI 엔진으로 전환했습니다.";
             }
+          } catch (err) {
+            console.warn("Gemini API 폴백 전환:", err);
+            fallbackNote = "Gemini API 연결이 원활하지 않아 내장 StudyMate AI 엔진으로 문제를 생성했습니다.";
+          }
+
+          if (!quizData) {
+            const localRes = StudyMateLocalAI.generateQuestions({
+              courseType: currentCourseType,
+              major,
+              cert,
+              topic,
+              count: targetCount
+            });
             quizData = {
               id: Date.now(),
-              title: parsed.title || `${blueprint.domainName} — ${topic} (${targetCount}문항)`,
-              domain: blueprint.domainName,
+              title: localRes.title,
+              domain: localRes.domain,
               date: new Date().toLocaleDateString("ko-KR"),
               favorite: false,
-              questions: parsed.questions.slice(0, targetCount)
+              questions: localRes.questions
             };
-            engineLabel = modelUsed;
+            engineLabel = "StudyMate Local AI (폴백)";
+            if (!fallbackNote) {
+              fallbackNote = "내장 StudyMate AI 엔진으로 문제를 생성했습니다.";
+            }
+            showToast("내장 AI 폴백 모드로 문제를 생성했습니다.");
           }
-        } catch (err) {
-          console.warn("Gemini API 폴백 전환:", err);
-        }
 
-        if (!quizData) {
-          const localRes = StudyMateLocalAI.generateQuestions({
-            courseType: currentCourseType,
-            major,
-            cert,
-            topic,
-            count: targetCount
-          });
-          quizData = {
-            id: Date.now(),
-            title: localRes.title,
-            domain: localRes.domain,
-            date: new Date().toLocaleDateString("ko-KR"),
-            favorite: false,
-            questions: localRes.questions
-          };
-          engineLabel = "StudyMate AI Engine";
-        }
-
-        state.latestGeneratedQuiz = quizData;
-        renderGeneratedProblemSheet(quizData, engineLabel);
-      } else {
-        // [개념 질문] 모드
-        const prompt = `당신은 ${blueprint.domainName} 전문 튜터입니다.
+          state.latestGeneratedQuiz = quizData;
+          renderGeneratedProblemSheet(quizData, engineLabel, fallbackNote);
+        } else {
+          // [개념 질문] 모드
+          const prompt = `당신은 ${blueprint.domainName} 전문 튜터입니다.
 질문 개념: "${topic}"
-다음 5가지 항목으로 명확하고 깊이 있게 한국어로 설명하세요:
+첨부된 이미지·PDF·텍스트 자료가 있다면 함께 참고하여 다음 5가지 항목으로 명확하고 깊이 있게 한국어로 설명하세요:
 1. definition: 핵심 정의
 2. mechanism: 핵심 원리 및 작동 구조
 3. conditions: 필수 성립 조건 및 핵심 공식
 4. pitfalls: 자주 틀리는 오개념 및 출제 함정
-5. tips: 실전 적용 예시 및 학습 팁`;
+5. tips: 실전 적용 예시 및 학습 팁${attachmentPromptNote}`;
 
-        const schema = {
-          type: "OBJECT",
-          properties: {
-            title: { type: "STRING" },
-            definition: { type: "STRING" },
-            mechanism: { type: "STRING" },
-            conditions: { type: "STRING" },
-            pitfalls: { type: "STRING" },
-            tips: { type: "STRING" }
-          },
-          required: ["title", "definition", "mechanism", "conditions", "pitfalls", "tips"]
-        };
-
-        let conceptData = null;
-        let engineLabel = "Gemini 2.5 Flash";
-
-        try {
-          const { parsed, modelUsed } = await callGeminiWithFallback(prompt, schema);
-          if (parsed && parsed.definition) {
-            conceptData = parsed;
-            engineLabel = modelUsed;
+          const requestParts = [{ text: prompt }];
+          if (state.aiAttachment.base64Data && state.aiAttachment.mimeType) {
+            requestParts.push({
+              inlineData: {
+                mimeType: state.aiAttachment.mimeType,
+                data: state.aiAttachment.base64Data
+              }
+            });
           }
-        } catch (err) {
-          console.warn("개념 설명 폴백 전환:", err);
-        }
 
-        if (!conceptData) {
-          conceptData = StudyMateLocalAI.explainConcept({
-            courseType: currentCourseType,
-            major,
-            cert,
-            topic
-          });
-          engineLabel = "StudyMate AI Engine";
-        }
+          const schema = {
+            type: "OBJECT",
+            properties: {
+              title: { type: "STRING" },
+              definition: { type: "STRING" },
+              mechanism: { type: "STRING" },
+              conditions: { type: "STRING" },
+              pitfalls: { type: "STRING" },
+              tips: { type: "STRING" }
+            },
+            required: ["title", "definition", "mechanism", "conditions", "pitfalls", "tips"]
+          };
 
-        renderConceptResult(conceptData, engineLabel);
+          let conceptData = null;
+          let engineLabel = "Gemini 2.5 Flash";
+          let fallbackNote = "";
+
+          try {
+            const { parsed, modelUsed } = await callGeminiWithFallback(requestParts, schema);
+            if (parsed && parsed.definition) {
+              conceptData = parsed;
+              engineLabel = modelUsed;
+            } else {
+              fallbackNote = "응답 형식 보정을 위해 내장 AI 엔진으로 전환했습니다.";
+            }
+          } catch (err) {
+            console.warn("개념 설명 폴백 전환:", err);
+            fallbackNote = "Gemini API 연결이 원활하지 않아 내장 StudyMate AI 엔진으로 개념을 정리했습니다.";
+          }
+
+          if (!conceptData) {
+            conceptData = StudyMateLocalAI.explainConcept({
+              courseType: currentCourseType,
+              major,
+              cert,
+              topic
+            });
+            engineLabel = "StudyMate Local AI (폴백)";
+            if (!fallbackNote) {
+              fallbackNote = "내장 StudyMate AI 엔진으로 개념을 정리했습니다.";
+            }
+            showToast("내장 AI 폴백 모드로 개념을 분석했습니다.");
+          }
+
+          renderConceptResult(conceptData, engineLabel, fallbackNote);
+        }
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove("opacity-70");
       }
-
-      btn.disabled = false;
-      btn.classList.remove("opacity-70");
     }
 
-    function renderGeneratedProblemSheet(quizData, engineLabel) {
+    function renderGeneratedProblemSheet(quizData, engineLabel, fallbackNote = "") {
       const container = document.getElementById("ai-page-result-container");
       container.innerHTML = `
         <div class="bg-white p-4 rounded-2xl border border-rose-200 shadow-sm space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-[10px] font-extrabold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">
-              ${engineLabel} · 총 ${quizData.questions.length}문항 출제 완료
+              ${escapeHtml(engineLabel)} · 총 ${quizData.questions.length}문항 출제 완료
             </span>
             <button onclick="saveLatestQuizToArchive()" class="text-[11px] font-bold text-pink-600 underline">
               보관함 저장
             </button>
           </div>
-          <h3 class="text-sm font-extrabold text-slate-900">${quizData.title}</h3>
+          ${fallbackNote ? `
+            <div class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-800 flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-info text-amber-500"></i>
+              <span>${escapeHtml(fallbackNote)}</span>
+            </div>
+          ` : ""}
+          <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(quizData.title)}</h3>
 
           <!-- 직접 풀기 전용 화면 진입 버튼 -->
           <button onclick="startQuizSolverWithData(state.latestGeneratedQuiz)" class="w-full py-3.5 bg-gradient-to-r from-rose-500 to-pink-600 text-white font-extrabold rounded-xl text-xs shadow-md shadow-rose-200 flex items-center justify-center gap-2 active:scale-[0.99]">
@@ -1946,12 +2484,12 @@
               <div class="p-3 rounded-xl bg-rose-50/40 border border-rose-100 space-y-1.5 text-xs">
                 <div class="flex items-center justify-between">
                   <span class="text-[10px] font-extrabold text-rose-600">문항 ${q.number} · ${q.type === "mcq" ? "객관식" : q.type === "short" ? "단답형" : "서술형"}</span>
-                  <span class="text-[10px] text-slate-400">${q.area || ""}</span>
+                  <span class="text-[10px] text-slate-400">${escapeHtml(q.area || "")}</span>
                 </div>
-                <p class="font-bold text-slate-800 leading-relaxed">${q.question}</p>
+                <p class="font-bold text-slate-800 leading-relaxed">${escapeHtml(q.question)}</p>
                 ${q.options && q.options.length ? `
                   <ul class="text-[11px] text-slate-600 space-y-0.5 pl-1">
-                    ${q.options.map(opt => `<li>${opt}</li>`).join("")}
+                    ${q.options.map(opt => `<li>${escapeHtml(opt)}</li>`).join("")}
                   </ul>
                 ` : ""}
               </div>
@@ -1966,43 +2504,50 @@
       const exists = state.aiQuizzes.some(q => q.id === state.latestGeneratedQuiz.id);
       if (!exists) {
         state.aiQuizzes.unshift(state.latestGeneratedQuiz);
+        saveUserData();
         renderExplore(currentExploreFilter);
       }
       showToast("AI 문제지가 탐색 및 마이페이지 보관함에 저장되었습니다.");
     }
 
-    function renderConceptResult(data, engineLabel) {
+    function renderConceptResult(data, engineLabel, fallbackNote = "") {
       const container = document.getElementById("ai-page-result-container");
       container.innerHTML = `
         <div class="bg-white p-4 rounded-2xl border border-pink-200 shadow-sm space-y-3 text-xs">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-extrabold text-pink-600 bg-pink-50 px-2 py-0.5 rounded-full border border-pink-200">${engineLabel} 개념 분석</span>
+            <span class="text-[10px] font-extrabold text-pink-600 bg-pink-50 px-2 py-0.5 rounded-full border border-pink-200">${escapeHtml(engineLabel)} 개념 분석</span>
           </div>
-          <h3 class="text-sm font-extrabold text-slate-900">${data.title}</h3>
+          ${fallbackNote ? `
+            <div class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-semibold text-amber-800 flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-info text-amber-500"></i>
+              <span>${escapeHtml(fallbackNote)}</span>
+            </div>
+          ` : ""}
+          <h3 class="text-sm font-extrabold text-slate-900">${escapeHtml(data.title)}</h3>
 
           <div class="p-3 rounded-xl bg-rose-50/50 border border-rose-100 space-y-1">
             <span class="text-[11px] font-extrabold text-rose-600 block">1. 핵심 정의</span>
-            <p class="text-slate-700 leading-relaxed">${data.definition}</p>
+            <p class="text-slate-700 leading-relaxed">${escapeHtml(data.definition)}</p>
           </div>
 
           <div class="p-3 rounded-xl bg-pink-50/50 border border-pink-100 space-y-1">
             <span class="text-[11px] font-extrabold text-pink-600 block">2. 핵심 원리 및 작동 구조</span>
-            <p class="text-slate-700 leading-relaxed whitespace-pre-line">${data.mechanism}</p>
+            <p class="text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(data.mechanism)}</p>
           </div>
 
           <div class="p-3 rounded-xl bg-amber-50/50 border border-amber-100 space-y-1">
             <span class="text-[11px] font-extrabold text-amber-700 block">3. 필수 성립 조건 · 핵심 공식</span>
-            <p class="text-slate-700 leading-relaxed whitespace-pre-line">${data.conditions}</p>
+            <p class="text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(data.conditions)}</p>
           </div>
 
           <div class="p-3 rounded-xl bg-rose-100/40 border border-rose-200 space-y-1">
             <span class="text-[11px] font-extrabold text-rose-700 block">4. 자주 틀리는 오개념 및 출제 함정</span>
-            <p class="text-slate-700 leading-relaxed whitespace-pre-line">${data.pitfalls}</p>
+            <p class="text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(data.pitfalls)}</p>
           </div>
 
           <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
             <span class="text-[11px] font-extrabold text-slate-800 block">5. 실전 적용 예시 및 학습 팁</span>
-            <p class="text-slate-700 leading-relaxed whitespace-pre-line">${data.tips}</p>
+            <p class="text-slate-700 leading-relaxed whitespace-pre-line">${escapeHtml(data.tips)}</p>
           </div>
         </div>
       `;
@@ -2020,6 +2565,7 @@
       if (!quiz || !quiz.questions || quiz.questions.length === 0) {
         return showToast("풀이할 문항 데이터가 없습니다.", "error");
       }
+
       state.solver = {
         quizTitle: quiz.title,
         questions: quiz.questions,
@@ -2030,13 +2576,37 @@
       };
 
       document.getElementById("solver-header-title").innerText = quiz.title;
-      document.getElementById("solver-summary-card").classList.add("hidden");
-      document.getElementById("solver-question-card").classList.remove("hidden");
+      const summaryCard = document.getElementById("solver-summary-card");
+      summaryCard.classList.add("hidden");
+      summaryCard.innerHTML = "";
+
+      const questionCard = document.getElementById("solver-question-card");
+      questionCard.classList.remove("hidden");
+      questionCard.innerHTML = "";
+
+      const feedbackBox = document.getElementById("solver-feedback-box");
+      feedbackBox.classList.add("hidden");
+      feedbackBox.innerHTML = "";
+
+      const gradeBtn = document.getElementById("solver-grade-btn");
+      gradeBtn.classList.remove("hidden");
+      gradeBtn.disabled = false;
+
+      const nextBtn = document.getElementById("solver-next-btn");
+      nextBtn.classList.add("hidden");
+
       switchTab("quiz-solver");
       renderCurrentSolverQuestion();
     }
 
     function exitQuizSolver() {
+      state.solver.graded = false;
+      state.solver.selectedOption = null;
+      document.getElementById("solver-feedback-box").classList.add("hidden");
+      document.getElementById("solver-summary-card").classList.add("hidden");
+      document.getElementById("solver-question-card").classList.remove("hidden");
+      document.getElementById("solver-grade-btn").classList.remove("hidden");
+      document.getElementById("solver-next-btn").classList.add("hidden");
       switchTab("ai-problem");
     }
 
@@ -2050,7 +2620,11 @@
 
       document.getElementById("solver-progress-badge").innerText = `${currentIndex + 1} / ${total}`;
       document.getElementById("solver-progress-bar").style.width = `${Math.round(((currentIndex + 1) / total) * 100)}%`;
-      document.getElementById("solver-feedback-box").classList.add("hidden");
+
+      const fb = document.getElementById("solver-feedback-box");
+      fb.classList.add("hidden");
+      fb.innerHTML = "";
+
       document.getElementById("solver-grade-btn").classList.remove("hidden");
       document.getElementById("solver-next-btn").classList.add("hidden");
 
@@ -2062,7 +2636,7 @@
           <div class="space-y-2">
             ${q.options.map((opt, idx) => `
               <button type="button" id="solver-opt-${idx + 1}" onclick="selectSolverOption('${idx + 1}')" class="w-full text-left p-3.5 rounded-xl border border-rose-100 bg-rose-50/30 hover:bg-rose-50 text-xs font-semibold text-slate-800 transition-all">
-                ${opt}
+                ${escapeHtml(opt)}
               </button>
             `).join("")}
           </div>
@@ -2088,9 +2662,9 @@
           <span class="text-[11px] font-extrabold text-rose-600 bg-rose-50 px-2.5 py-0.5 rounded-full">
             Q${q.number}. ${q.type === "mcq" ? "객관식 (4지선다)" : q.type === "short" ? "단답형" : "서술형"}
           </span>
-          <span class="text-[10px] text-slate-400">${q.area || ""}</span>
+          <span class="text-[10px] text-slate-400">${escapeHtml(q.area || "")}</span>
         </div>
-        <p class="text-sm font-extrabold text-slate-900 leading-relaxed">${q.question}</p>
+        <p class="text-sm font-extrabold text-slate-900 leading-relaxed">${escapeHtml(q.question)}</p>
         ${inputAreaHtml}
       `;
     }
@@ -2131,7 +2705,6 @@
           const normAns = String(q.answer).replace(/\s+/g, "").toLowerCase();
           isCorrect = normUser.includes(normAns) || normAns.includes(normUser);
         } else {
-          // 서술형: 핵심 키워드 포함 여부로 채점
           const keywords = String(q.answer).split(/[\s,()]+/).filter(w => w.length >= 2);
           const matched = keywords.filter(k => userAnswer.includes(k));
           isCorrect = userAnswer.length >= 8 && matched.length >= 1;
@@ -2142,9 +2715,8 @@
       if (isCorrect) {
         state.solver.score += 1;
       } else {
-        // 오답 문항 마이페이지 '오답 보관함'에 자동 저장
         state.wrongNotes.unshift({
-          id: Date.now() + Math.random(),
+          id: Date.now() + Math.floor(Math.random() * 10000),
           quizTitle: state.solver.quizTitle,
           question: q.question,
           userAnswer,
@@ -2152,6 +2724,7 @@
           explanation: q.explanation,
           savedAt: new Date().toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })
         });
+        saveUserData();
         renderMyPage();
       }
 
@@ -2164,9 +2737,9 @@
       fb.innerHTML = `
         <div class="flex items-center justify-between font-extrabold">
           <span>${isCorrect ? "✅ 정답입니다!" : "❌ 오답입니다 (오답 보관함에 자동 저장됨)"}</span>
-          <span>정답: ${q.type === "mcq" ? `${q.answer}번` : q.answer}</span>
+          <span>정답: ${escapeHtml(q.type === "mcq" ? `${q.answer}번` : q.answer)}</span>
         </div>
-        <p class="leading-relaxed text-[11px] opacity-90">${q.explanation}</p>
+        <p class="leading-relaxed text-[11px] opacity-90">${escapeHtml(q.explanation)}</p>
       `;
 
       document.getElementById("solver-grade-btn").classList.add("hidden");
@@ -2193,6 +2766,7 @@
 
       document.getElementById("solver-question-card").classList.add("hidden");
       document.getElementById("solver-feedback-box").classList.add("hidden");
+      document.getElementById("solver-grade-btn").classList.add("hidden");
       document.getElementById("solver-next-btn").classList.add("hidden");
 
       const summary = document.getElementById("solver-summary-card");
@@ -2218,9 +2792,12 @@
     }
 
     // =========================================================================
-    // 11. 커뮤니티 탭 & 글쓰기 모달
+    // 11. 커뮤니티 탭 (하트 토글 + 필터 유지 + 댓글 작성/목록) & 글쓰기 모달
     // =========================================================================
     function selectCommSchoolTab(type) {
+      currentCommSchoolTab = type;
+      currentCommTag = null;
+
       ["all", "univ", "high", "mid", "etc"].forEach(t => {
         const btn = document.getElementById(`comm-tab-${t}`);
         btn.className = t === type
@@ -2231,7 +2808,7 @@
       const tags = state.schoolHashtags[type] || state.schoolHashtags.all;
       document.getElementById("comm-hashtag-list").innerHTML = tags.map(tag => `
         <button onclick="filterPostsByTag('${tag}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 text-[11px] font-bold hover:bg-rose-100">
-          ${tag}
+          ${escapeHtml(tag)}
         </button>
       `).join("");
 
@@ -2239,14 +2816,19 @@
     }
 
     function filterPostsByTag(tag) {
-      const filtered = state.posts.filter(p => p.tags.includes(tag));
-      renderCommunityList(filtered.length ? filtered : state.posts);
+      currentCommTag = currentCommTag === tag ? null : tag;
+      renderCommunityPosts(currentCommSchoolTab);
     }
 
     function renderCommunityPosts(schoolType) {
-      const list = schoolType === "all"
+      let list = schoolType === "all"
         ? state.posts
         : state.posts.filter(p => p.schoolType === schoolType);
+
+      if (currentCommTag) {
+        const tagFiltered = list.filter(p => Array.isArray(p.tags) && p.tags.includes(currentCommTag));
+        if (tagFiltered.length) list = tagFiltered;
+      }
       renderCommunityList(list);
     }
 
@@ -2257,36 +2839,116 @@
         return;
       }
 
-      container.innerHTML = list.map(p => `
-        <article class="bg-white p-4 rounded-2xl border border-rose-100 shadow-sm space-y-2">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-1.5">
-              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-rose-50 text-rose-700">${p.schoolBadge} · ${p.schoolName}</span>
-              <span class="text-[10px] font-bold text-pink-600">${p.subject} (${p.exam})</span>
+      const activeUserId = state.user.id || "게스트";
+
+      container.innerHTML = list.map(p => {
+        const likedBy = Array.isArray(p.likedBy) ? p.likedBy : [];
+        const isLiked = likedBy.includes(activeUserId);
+        const commentsList = Array.isArray(p.commentsList) ? p.commentsList : [];
+        const isCommentsOpen = openCommentPostIds.has(p.id);
+
+        return `
+          <article class="bg-white p-4 rounded-2xl border border-rose-100 shadow-sm space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-rose-50 text-rose-700 shrink-0">${escapeHtml(p.schoolBadge)} · ${escapeHtml(p.schoolName)}</span>
+                <span class="text-[10px] font-bold text-pink-600 truncate">${escapeHtml(p.subject)} (${escapeHtml(p.exam)})</span>
+              </div>
+              <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(p.time)}</span>
             </div>
-            <span class="text-[10px] text-slate-400">${p.time}</span>
-          </div>
-          <p class="text-xs text-slate-800 leading-relaxed">${p.content}</p>
-          <div class="flex flex-wrap gap-1">
-            ${p.tags.map(t => `<span class="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded">${t}</span>`).join("")}
-          </div>
-          <div class="flex items-center justify-between pt-2 border-t border-rose-50 text-[11px] text-slate-400">
-            <span>${p.author}</span>
-            <div class="flex items-center gap-3">
-              <button onclick="likePost(${p.id})" class="text-rose-500 font-bold flex items-center gap-1">
-                <i class="fa-regular fa-heart"></i> ${p.likes}
-              </button>
-              <span class="flex items-center gap-1"><i class="fa-regular fa-comment"></i> ${p.comments}</span>
+            <p class="text-xs text-slate-800 leading-relaxed">${escapeHtml(p.content)}</p>
+            <div class="flex flex-wrap gap-1">
+              ${(p.tags || []).map(t => `<span class="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded">${escapeHtml(t)}</span>`).join("")}
             </div>
-          </div>
-        </article>
-      `).join("");
+            <div class="flex items-center justify-between pt-2 border-t border-rose-50 text-[11px] text-slate-400">
+              <span>${escapeHtml(p.author)}</span>
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="likePost(${p.id})" class="font-bold flex items-center gap-1 transition-transform active:scale-110 ${isLiked ? "text-red-500" : "text-slate-400 hover:text-rose-500"}">
+                  <i class="${isLiked ? "fa-solid fa-heart text-red-500" : "fa-regular fa-heart"}"></i>
+                  <span>${p.likes}</span>
+                </button>
+                <button type="button" onclick="toggleComments(${p.id})" class="flex items-center gap-1 font-bold ${isCommentsOpen ? "text-rose-600" : "text-slate-400 hover:text-rose-500"}">
+                  <i class="${isCommentsOpen ? "fa-solid fa-comment text-rose-500" : "fa-regular fa-comment"}"></i>
+                  <span>${p.comments}</span>
+                </button>
+              </div>
+            </div>
+
+            ${isCommentsOpen ? `
+              <div class="pt-2.5 mt-1 border-t border-rose-50 space-y-2">
+                <div class="space-y-1.5 max-h-40 overflow-y-auto">
+                  ${commentsList.length ? commentsList.map(c => `
+                    <div class="bg-rose-50/50 rounded-xl px-3 py-2 text-[11px] space-y-0.5">
+                      <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-rose-700">${escapeHtml(c.author)}</span>
+                        <span class="text-[10px] text-slate-400">${escapeHtml(c.time)}</span>
+                      </div>
+                      <p class="text-slate-700 leading-snug">${escapeHtml(c.text)}</p>
+                    </div>
+                  `).join("") : `<p class="text-[11px] text-slate-400 text-center py-1">아직 댓글이 없습니다. 첫 댓글을 남겨보세요!</p>`}
+                </div>
+                <form onsubmit="event.preventDefault(); addComment(${p.id});" class="flex gap-1.5">
+                  <input type="text" id="comment-input-${p.id}" placeholder="댓글을 입력하세요..." class="flex-1 px-3 py-2 bg-rose-50/40 border border-rose-200 rounded-xl text-[11px] outline-none focus:ring-2 focus:ring-rose-400">
+                  <button type="submit" class="px-3 py-2 bg-rose-500 hover:bg-rose-600 text-white font-bold rounded-xl text-[11px] shrink-0">등록</button>
+                </form>
+              </div>
+            ` : ""}
+          </article>
+        `;
+      }).join("");
     }
 
     function likePost(id) {
       const post = state.posts.find(p => p.id === id);
-      if (post) post.likes += 1;
-      renderCommunityPosts("all");
+      if (!post) return;
+
+      const userId = state.user.id || "게스트";
+      if (!Array.isArray(post.likedBy)) post.likedBy = [];
+
+      const idx = post.likedBy.indexOf(userId);
+      if (idx === -1) {
+        post.likedBy.push(userId);
+        post.likes += 1;
+      } else {
+        post.likedBy.splice(idx, 1);
+        post.likes = Math.max(0, post.likes - 1);
+      }
+
+      saveCommunityPosts();
+      renderCommunityPosts(currentCommSchoolTab);
+    }
+
+    function toggleComments(postId) {
+      if (openCommentPostIds.has(postId)) {
+        openCommentPostIds.delete(postId);
+      } else {
+        openCommentPostIds.add(postId);
+      }
+      renderCommunityPosts(currentCommSchoolTab);
+    }
+
+    function addComment(postId) {
+      const input = document.getElementById(`comment-input-${postId}`);
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return showToast("댓글 내용을 입력해주세요.", "error");
+
+      const post = state.posts.find(p => p.id === postId);
+      if (!post) return;
+
+      if (!Array.isArray(post.commentsList)) post.commentsList = [];
+      post.commentsList.push({
+        id: Date.now(),
+        author: state.user.isGuest ? "게스트" : state.user.id,
+        text,
+        time: "방금 전"
+      });
+      post.comments = (post.comments || 0) + 1;
+
+      openCommentPostIds.add(postId);
+      saveCommunityPosts();
+      renderCommunityPosts(currentCommSchoolTab);
+      showToast("댓글이 등록되었습니다.");
     }
 
     function openPostModal() {
@@ -2303,7 +2965,7 @@
         const active = state.selectedPostTags.includes(tag);
         return `
           <button type="button" onclick="togglePostTag('${tag}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border ${active ? "bg-rose-500 text-white border-rose-500" : "bg-rose-50/50 text-slate-600 border-rose-200"}">
-            ${tag}
+            ${escapeHtml(tag)}
           </button>
         `;
       }).join("");
@@ -2329,6 +2991,7 @@
 
       state.posts.unshift({
         id: Date.now(),
+        authorId: state.user.id,
         schoolType: type,
         schoolBadge: badgeMap[type],
         schoolName,
@@ -2336,24 +2999,29 @@
         exam,
         tags: state.selectedPostTags.length ? [...state.selectedPostTags] : ["#학습공유"],
         content,
-        author: isAnon ? "익명" : state.user.id,
+        author: isAnon ? "익명" : (state.user.id || "게스트"),
         time: "방금 전",
         likes: 0,
-        comments: 0
+        likedBy: [],
+        comments: 0,
+        commentsList: []
       });
 
+      saveCommunityPosts();
       closePostModal();
-      selectCommSchoolTab("all");
+      selectCommSchoolTab(type);
       showToast("커뮤니티에 글이 등록되었습니다.");
     }
 
     // =========================================================================
-    // 12. 마이페이지 & 세부 보관함 (오답 보관함 포함)
+    // 12. 마이페이지 & 세부 보관함 (오답 보관함 삭제, 학습계획/AI 문제지 삭제 포함)
     // =========================================================================
     function renderMyPage() {
-      document.getElementById("mypage-username").innerText = state.user.id;
-      document.getElementById("mypage-school-badge").innerText = state.user.schoolType;
-      document.getElementById("mypage-school-name").innerText = state.user.schoolName;
+      const userId = state.user.id || "게스트";
+      document.getElementById("mypage-avatar").innerText = userId.charAt(0).toUpperCase();
+      document.getElementById("mypage-username").innerText = userId;
+      document.getElementById("mypage-school-badge").innerText = state.user.schoolType || "자율학습";
+      document.getElementById("mypage-school-name").innerText = state.user.schoolName || "소속 미입력";
       document.getElementById("stat-total-plans").innerText = `${state.plans.length}개`;
       document.getElementById("stat-wrong-count").innerText = `${state.wrongNotes.length}문항`;
       document.getElementById("menu-wrong-badge").innerText = state.wrongNotes.length;
@@ -2363,15 +3031,35 @@
         : 0;
       document.getElementById("stat-avg-progress").innerText = `${avg}%`;
 
-      document.getElementById("mypage-linked-plans").innerHTML = state.plans.slice(0, 2).map(p => `
-        <div class="p-3 rounded-xl bg-rose-50/40 border border-rose-100 flex items-center justify-between">
-          <div class="min-w-0 pr-2">
-            <p class="text-xs font-extrabold text-slate-800 truncate">${p.subject} · ${p.exam}</p>
-            <p class="text-[10px] text-slate-400 truncate">${p.period}</p>
+      const linkedBox = document.getElementById("mypage-linked-plans");
+      linkedBox.innerHTML = state.plans.length
+        ? state.plans.slice(0, 2).map(p => `
+          <div class="p-3 rounded-xl bg-rose-50/40 border border-rose-100 flex items-center justify-between">
+            <div class="min-w-0 pr-2">
+              <p class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(p.subject)} · ${escapeHtml(p.exam)}</p>
+              <p class="text-[10px] text-slate-400 truncate">${escapeHtml(p.period)}</p>
+            </div>
+            <span class="text-xs font-extrabold text-rose-600 shrink-0">${p.progress}%</span>
           </div>
-          <span class="text-xs font-extrabold text-rose-600 shrink-0">${p.progress}%</span>
-        </div>
-      `).join("");
+        `).join("")
+        : `<p class="text-[11px] text-slate-400 text-center py-2">등록된 학습계획이 없습니다.</p>`;
+    }
+
+    function deleteWrongNote(id) {
+      state.wrongNotes = state.wrongNotes.filter(w => w.id !== id);
+      saveUserData();
+      renderMyPage();
+      openMySubPage("wrong");
+      showToast("오답 노트를 삭제했습니다.");
+    }
+
+    function clearAllWrongNotes() {
+      if (!state.wrongNotes.length) return;
+      state.wrongNotes = [];
+      saveUserData();
+      renderMyPage();
+      openMySubPage("wrong");
+      showToast("오답 보관함을 모두 비웠습니다.");
     }
 
     function openMySubPage(section) {
@@ -2381,17 +3069,30 @@
       if (section === "wrong") {
         titleEl.innerText = "오답 보관함";
         bodyEl.innerHTML = state.wrongNotes.length
-          ? state.wrongNotes.map(w => `
-            <div class="p-3.5 rounded-2xl border border-rose-200 bg-rose-50/30 space-y-1.5">
-              <div class="flex justify-between items-center">
-                <span class="text-[10px] font-bold text-rose-600">${w.quizTitle}</span>
-                <span class="text-[10px] text-slate-400">${w.savedAt}</span>
-              </div>
-              <p class="font-extrabold text-slate-900">${w.question}</p>
-              <p class="text-[11px] text-rose-600 font-bold">내 답안: ${w.userAnswer} / 정답: ${w.correctAnswer}</p>
-              <p class="text-[11px] text-slate-600 bg-white p-2 rounded-xl border border-rose-100">${w.explanation}</p>
+          ? `
+            <div class="flex items-center justify-between bg-rose-50/70 px-3.5 py-2.5 rounded-xl border border-rose-100">
+              <span class="font-bold text-slate-700">총 <strong class="text-rose-600">${state.wrongNotes.length}</strong>문항 저장됨</span>
+              <button type="button" onclick="clearAllWrongNotes()" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-600 font-bold text-[11px] hover:bg-rose-50">
+                전체 삭제
+              </button>
             </div>
-          `).join("")
+            ${state.wrongNotes.map(w => `
+              <div class="p-3.5 rounded-2xl border border-rose-200 bg-rose-50/30 space-y-1.5">
+                <div class="flex justify-between items-center gap-2">
+                  <span class="text-[10px] font-bold text-rose-600 truncate">${escapeHtml(w.quizTitle)}</span>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-[10px] text-slate-400">${escapeHtml(w.savedAt)}</span>
+                    <button type="button" onclick="deleteWrongNote(${w.id})" class="w-6 h-6 rounded-lg bg-white border border-rose-100 text-slate-400 hover:text-rose-600 flex items-center justify-center text-[11px]" title="오답 삭제">
+                      <i class="fa-solid fa-xmark"></i>
+                    </button>
+                  </div>
+                </div>
+                <p class="font-extrabold text-slate-900">${escapeHtml(w.question)}</p>
+                <p class="text-[11px] text-rose-600 font-bold">내 답안: ${escapeHtml(w.userAnswer)} / 정답: ${escapeHtml(w.correctAnswer)}</p>
+                <p class="text-[11px] text-slate-600 bg-white p-2 rounded-xl border border-rose-100">${escapeHtml(w.explanation)}</p>
+              </div>
+            `).join("")}
+          `
           : `<div class="p-8 text-center text-slate-400">아직 기록된 오답이 없습니다. '직접 풀기'에서 틀린 문제가 자동 저장됩니다.</div>`;
       } else if (section === "school") {
         titleEl.innerText = "내 학교 · 전공 · 자격증 조정";
@@ -2405,44 +3106,69 @@
                 <option value="중학교" ${state.user.schoolType === "중학교" ? "selected" : ""}>중학교</option>
                 <option value="자격증/취준" ${state.user.schoolType === "자격증/취준" ? "selected" : ""}>자격증/취준</option>
                 <option value="N수생/수능" ${state.user.schoolType === "N수생/수능" ? "selected" : ""}>N수생/수능</option>
+                <option value="자율학습" ${state.user.schoolType === "자율학습" ? "selected" : ""}>자율학습</option>
               </select>
             </div>
             <div>
               <label class="block font-bold text-slate-700 mb-1">학교명 · 전공 · 준비 자격증</label>
-              <input type="text" id="edit-school-name" value="${state.user.schoolName}" class="w-full p-2.5 bg-rose-50/40 border border-rose-200 rounded-xl">
+              <input type="text" id="edit-school-name" value="${escapeHtml(state.user.schoolName)}" class="w-full p-2.5 bg-rose-50/40 border border-rose-200 rounded-xl">
             </div>
             <button onclick="saveSchoolEdit()" class="w-full py-3 bg-gradient-to-r from-rose-500 to-pink-600 text-white font-bold rounded-xl">저장하기</button>
           </div>
         `;
       } else if (section === "plans") {
         titleEl.innerText = "저장된 학습계획 보관함";
-        bodyEl.innerHTML = state.plans.map(p => `
-          <div class="p-3.5 rounded-2xl border border-rose-100 space-y-1.5">
-            <span class="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded">${p.category} · ${p.subject} (${p.progress}%)</span>
-            <h4 class="font-extrabold text-slate-900 text-sm">${p.exam}</h4>
-            <p class="text-slate-600">${p.content}</p>
-          </div>
-        `).join("");
+        bodyEl.innerHTML = state.plans.length
+          ? state.plans.map(p => `
+            <div class="p-3.5 rounded-2xl border border-rose-100 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded">${escapeHtml(p.category)} · ${escapeHtml(p.subject)} (${p.progress}%)</span>
+                  ${p.isShared ? `<span class="text-[10px] font-bold bg-emerald-50 text-emerald-600 px-2 py-0.5 rounded">공유 중</span>` : ""}
+                </div>
+                <button type="button" onclick="deletePlan(${p.id})" class="text-slate-400 hover:text-rose-600 px-1.5 py-0.5" title="학습계획 삭제">
+                  <i class="fa-solid fa-trash-can"></i>
+                </button>
+              </div>
+              <h4 class="font-extrabold text-slate-900 text-sm">${escapeHtml(p.exam)}</h4>
+              <p class="text-slate-600">${escapeHtml(p.content)}</p>
+              <div class="flex justify-end pt-1">
+                <button type="button" onclick="togglePlanShare(${p.id})" class="text-[11px] font-bold px-2.5 py-1 rounded-lg border ${p.isShared ? "bg-slate-50 text-slate-600 border-slate-200" : "bg-rose-50 text-rose-600 border-rose-200"}">
+                  <i class="fa-solid fa-share-nodes mr-1"></i>${p.isShared ? "비공개로 전환" : "커뮤니티 공유"}
+                </button>
+              </div>
+            </div>
+          `).join("")
+          : `<div class="p-8 text-center text-slate-400">저장된 학습계획이 없습니다.</div>`;
       } else if (section === "ai") {
         titleEl.innerText = "AI 생성 문제지 보관함";
-        bodyEl.innerHTML = state.aiQuizzes.map(q => `
-          <div class="p-3.5 rounded-2xl border border-pink-200 space-y-2">
-            <div class="flex justify-between items-center">
-              <span class="text-[10px] font-bold text-pink-700 bg-pink-50 px-2 py-0.5 rounded">${q.date}</span>
-              <button onclick="closeMySubPage(); startQuizSolverById(${q.id});" class="text-[11px] font-extrabold text-rose-600 underline">직접 풀기 &rarr;</button>
+        bodyEl.innerHTML = state.aiQuizzes.length
+          ? state.aiQuizzes.map(q => `
+            <div class="p-3.5 rounded-2xl border border-pink-200 space-y-2">
+              <div class="flex justify-between items-center">
+                <span class="text-[10px] font-bold text-pink-700 bg-pink-50 px-2 py-0.5 rounded">${escapeHtml(q.date)} · ${q.questions.length}문항</span>
+                <div class="flex items-center gap-3">
+                  <button onclick="closeMySubPage(); startQuizSolverById(${q.id});" class="text-[11px] font-extrabold text-rose-600 underline">직접 풀기 &rarr;</button>
+                  <button type="button" onclick="deleteAiQuiz(${q.id})" class="text-slate-400 hover:text-rose-600" title="문제지 삭제">
+                    <i class="fa-solid fa-trash-can"></i>
+                  </button>
+                </div>
+              </div>
+              <h4 class="font-extrabold text-slate-900 text-sm">${escapeHtml(q.title)}</h4>
+              <p class="text-slate-500">${escapeHtml(q.domain)}</p>
             </div>
-            <h4 class="font-extrabold text-slate-900 text-sm">${q.title}</h4>
-            <p class="text-slate-500">${q.domain}</p>
-          </div>
-        `).join("");
+          `).join("")
+          : `<div class="p-8 text-center text-slate-400">보관함에 저장된 AI 문제지가 없습니다.</div>`;
       } else {
-        titleEl.innerText = "개인 설정 및 Gemini API 키";
+        titleEl.innerText = "개인 설정 및 알림";
         bodyEl.innerHTML = `
           <div class="space-y-3">
-            <div class="p-3.5 bg-rose-50/60 border border-rose-100 rounded-2xl space-y-2">
-              <label class="block font-extrabold text-slate-800">Gemini API 키 설정 (기본 내장됨)</label>
-              <input type="text" id="custom-gemini-key" value="${getActiveGeminiKey()}" class="w-full p-2.5 bg-white border border-rose-200 rounded-xl text-[11px] font-mono">
-              <button onclick="saveCustomGeminiKey()" class="w-full py-2.5 bg-rose-500 text-white font-bold rounded-xl">API 키 적용하기</button>
+            <div class="p-3.5 bg-rose-50/60 border border-rose-100 rounded-2xl flex items-center justify-between">
+              <div>
+                <span class="block font-extrabold text-slate-800">Gemini AI 자동 연동</span>
+                <span class="text-[11px] text-slate-500">별도 키 입력 없이 AI 문제 생성·개념 분석이 활성화되어 있습니다.</span>
+              </div>
+              <span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full shrink-0">연동됨</span>
             </div>
             <label class="flex items-center justify-between p-3.5 bg-rose-50/40 rounded-2xl">
               <span class="font-bold text-slate-800">마감 임박 과제 알림</span>
@@ -2455,17 +3181,18 @@
       document.getElementById("mysubpage-modal").classList.remove("hidden");
     }
 
-    function saveCustomGeminiKey() {
-      const val = document.getElementById("custom-gemini-key").value.trim();
-      if (val) {
-        localStorage.setItem("studymate_gemini_api_key", val);
-        showToast("Gemini API 키가 저장되었습니다.");
-      }
-    }
-
     function saveSchoolEdit() {
       state.user.schoolType = document.getElementById("edit-school-type").value;
       state.user.schoolName = document.getElementById("edit-school-name").value.trim() || "소속 미입력";
+      if (!state.user.isGuest && state.user.id) {
+        const accounts = loadAccountsMap();
+        const existing = accounts[state.user.id] || { id: state.user.id, pw: "1234" };
+        saveAccountProfile({
+          ...existing,
+          schoolName: state.user.schoolName,
+          schoolType: state.user.schoolType
+        });
+      }
       renderMyPage();
       closeMySubPage();
       showToast("내 학교 · 전공 · 자격증 정보가 업데이트되었습니다.");
